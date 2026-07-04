@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nimbus Support — FAQ Chatbot</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg-deep:#0F1330;
+    --bg-panel:#171C3D;
+    --bg-panel-2:#1E2450;
+    --fog:#EDF1FC;
+    --muted:#8C97C4;
+    --muted-dim:#5C6494;
+    --accent:#6E82FF;
+    --accent-dim:#3A4290;
+    --coral:#FF8B6B;
+    --coral-dim:#4A2A22;
+    --line: rgba(237,241,252,0.09);
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--bg-deep);
+    font-family:'Inter', sans-serif;
+    color:var(--fog);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:32px 16px;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  /* drifting cloud ambience */
+  .cloud{
+    position:fixed;
+    border-radius:999px;
+    background: rgba(110,130,255,0.06);
+    filter: blur(2px);
+    pointer-events:none;
+  }
+  .cloud.c1{ width:420px; height:140px; top:6%; left:-10%; animation: drift 48s linear infinite; }
+  .cloud.c2{ width:300px; height:100px; top:70%; left:-15%; animation: drift 62s linear infinite; animation-delay:-20s; background: rgba(255,139,107,0.05);}
+  .cloud.c3{ width:220px; height:80px; top:35%; left:-20%; animation: drift 55s linear infinite; animation-delay:-8s; }
+  @keyframes drift{ from{ transform:translateX(0);} to{ transform:translateX(160vw);} }
+  @media (prefers-reduced-motion: reduce){ .cloud{ animation:none; display:none; } }
+
+  .app{
+    position:relative;
+    z-index:1;
+    width:100%;
+    max-width:560px;
+  }
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 4px 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .eyebrow .dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--coral);
+    box-shadow:0 0 0 3px var(--coral-dim);
+  }
+
+  .panel{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:20px;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    height:640px;
+  }
+
+  .header{
+    padding:20px 22px 18px;
+    border-bottom:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .header h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:600;
+    font-size:19px;
+    margin:0 0 2px;
+    letter-spacing:-0.01em;
+  }
+  .header p{
+    margin:0;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .status{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--coral);
+    background:var(--coral-dim);
+    border-radius:999px;
+    padding:5px 10px;
+    white-space:nowrap;
+  }
+
+  .stream{
+    flex:1;
+    overflow-y:auto;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .stream::-webkit-scrollbar{ width:6px; }
+  .stream::-webkit-scrollbar-thumb{ background:var(--bg-panel-2); border-radius:99px; }
+
+  .row{ display:flex; gap:10px; max-width:90%; }
+  .row.bot{ align-self:flex-start; }
+  .row.user{ align-self:flex-end; flex-direction:row-reverse; }
+
+  .avatar{
+    flex-shrink:0;
+    width:28px; height:28px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Space Grotesk', sans-serif;
+    font-size:11px; font-weight:600;
+    margin-top:2px;
+  }
+  .row.bot .avatar{ background:var(--accent-dim); color:#C7D0FF; }
+  .row.user .avatar{ background:var(--bg-panel-2); color:var(--muted); }
+
+  .bubble{
+    padding:11px 14px;
+    border-radius:14px;
+    font-size:14px;
+    line-height:1.55;
+  }
+  .row.bot .bubble{
+    background:var(--bg-panel-2);
+    border-top-left-radius:4px;
+    color:var(--fog);
+  }
+  .row.user .bubble{
+    background:var(--accent);
+    color:#0F1330;
+    border-top-right-radius:4px;
+    font-weight:500;
+  }
+
+  .meta{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:7px;
+  }
+  .meta .label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--muted-dim);
+    white-space:nowrap;
+  }
+  .density{
+    display:flex;
+    gap:2px;
+    align-items:flex-end;
+    height:10px;
+  }
+  .density i{
+    width:3px;
+    background:var(--muted-dim);
+    border-radius:1px;
+    display:block;
+  }
+  .density i.on{ background:var(--coral); }
+
+  .suggestions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    padding:0 20px 16px;
+  }
+  .chip{
+    font-family:'Inter', sans-serif;
+    font-size:12.5px;
+    color:var(--muted);
+    background:transparent;
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:7px 12px;
+    cursor:pointer;
+    transition:border-color .15s, color .15s;
+  }
+  .chip:hover{ border-color:var(--accent-dim); color:var(--fog); }
+
+  .composer{
+    border-top:1px solid var(--line);
+    padding:14px 16px;
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  .composer input{
+    flex:1;
+    background:var(--bg-panel-2);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:11px 14px;
+    color:var(--fog);
+    font-family:'Inter', sans-serif;
+    font-size:14px;
+    outline:none;
+  }
+  .composer input::placeholder{ color:var(--muted-dim); }
+  .composer input:focus{ border-color:var(--accent); }
+  .composer button{
+    background:var(--accent);
+    color:#0F1330;
+    border:none;
+    border-radius:12px;
+    width:42px; height:42px;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    font-size:16px;
+    flex-shrink:0;
+  }
+  .composer button:active{ transform:scale(0.96); }
+
+  .footnote{
+    text-align:center;
+    font-size:11.5px;
+    color:var(--muted-dim);
+    margin-top:14px;
+  }
+</style>
+</head>
+<body>
+
+<div class="cloud c1"></div>
+<div class="cloud c2"></div>
+<div class="cloud c3"></div>
+
+<div class="app">
+  <p class="eyebrow"><span class="dot"></span>nimbus support</p>
+  <div class="panel">
+    <div class="header">
+      <div>
+        <h1>Ask Nimbus</h1>
+        <p>Answers pulled from 18 support articles</p>
+      </div>
+      <span class="status" id="statusTag">TF‑IDF · live</span>
+    </div>
+
+    <div class="stream" id="stream"></div>
+
+    <div class="suggestions" id="suggestions"></div>
+
+    <div class="composer">
+      <input type="text" id="input" placeholder="e.g. how do I reset my password" autocomplete="off">
+      <button id="send" aria-label="Send">→</button>
+    </div>
+  </div>
+  <p class="footnote">Matching runs entirely in your browser — nothing is sent to a server.</p>
+</div>
+
+<script>
+const FAQS = [
+  {q:"What is Nimbus Cloud Storage?", a:"Nimbus is a cloud storage service that lets you upload, store, and share files securely from any device, with automatic backup and sync across all your devices."},
+  {q:"How do I create a Nimbus account?", a:"Go to nimbus.io/signup, enter your email address and a password, then verify your email using the confirmation link we send you. Your account is ready as soon as it's verified."},
+  {q:"How much does Nimbus cost?", a:"Nimbus offers a free plan with 5GB of storage. Paid plans start at $4.99/month for 100GB, with Pro (1TB) and Business (5TB+) tiers also available."},
+  {q:"Can I upgrade or downgrade my storage plan?", a:"Yes. Open Settings > Billing > Change Plan, pick the new plan, and it takes effect immediately. If you downgrade, you'll keep access to your files as long as you're under the new storage limit."},
+  {q:"I forgot my password. How do I reset it?", a:"Click 'Forgot password' on the login screen, enter your email, and we'll send a password reset link. The link expires after 30 minutes for security."},
+  {q:"How do I share a file or folder with someone?", a:"Right-click any file or folder and select 'Share', then enter the recipient's email or generate a shareable link. You can set the link to view-only or allow editing, and add an expiration date."},
+  {q:"Is my data encrypted?", a:"Yes. All files are encrypted in transit using TLS and at rest using AES-256 encryption. Business plan users can also enable end-to-end encryption for an extra layer of privacy."},
+  {q:"Can I access Nimbus offline?", a:"Yes, the desktop and mobile apps let you mark files as 'available offline', which downloads a local copy that automatically syncs again once you're back online."},
+  {q:"How do I recover a deleted file?", a:"Deleted files go to the Trash folder and stay there for 30 days before being permanently removed. Open Trash, select the file, and click 'Restore' to bring it back."},
+  {q:"What happens if I run out of storage space?", a:"You'll get an email and in-app notification when you're near your limit. Uploads pause once you're full, but you can free up space, delete files, or upgrade your plan to keep going."},
+  {q:"Which devices and platforms does Nimbus support?", a:"Nimbus works on Windows, macOS, Linux, iOS, and Android, plus any modern web browser at app.nimbus.io. Changes sync automatically across all connected devices."},
+  {q:"How do I cancel my subscription?", a:"Go to Settings > Billing > Cancel Subscription. Your paid features stay active until the end of the current billing period, after which your account moves to the free plan."},
+  {q:"Can I collaborate on documents in real time?", a:"Yes, Nimbus Docs supports real-time co-editing, comments, and version history for multiple people working on the same document at once."},
+  {q:"Is there a file size limit for uploads?", a:"Free accounts can upload files up to 2GB each. Paid plans raise this limit to 50GB per file, which covers most videos, backups, and large project files."},
+  {q:"How do I contact customer support?", a:"You can reach us through the in-app chat, email support@nimbus.io, or the help center at help.nimbus.io. Business plan customers get priority support with faster response times."},
+  {q:"Does Nimbus have a referral program?", a:"Yes. Share your referral link from Settings > Invite Friends. Both you and your friend get an extra 2GB of free storage when they sign up and verify their account."},
+  {q:"Can I use Nimbus for my business or team?", a:"Yes, the Business plan includes shared team folders, admin controls, activity logs, and centralized billing for all members under one organization."},
+  {q:"How do I delete my account permanently?", a:"Go to Settings > Account > Delete Account. This permanently removes all your files and data after a 14-day grace period, during which you can still cancel the deletion."}
+];
+
+const STOPWORDS = new Set(["a","an","the","and","or","but","if","is","are","was","were","be","been","being","to","of","in","on","for","with","at","by","from","up","about","into","over","after","i","you","he","she","it","we","they","my","your","his","her","its","our","their","this","that","these","those","do","does","did","doing","can","could","will","would","should","what","how","when","where","why","which","who","whom","there","here","so","than","as","not","no","have","has","had","having"]);
+
+function tokenize(text){
+  text = text.toLowerCase().replace(/[^a-z0-9\s']/g, " ");
+  const raw = text.split(/\s+/).filter(Boolean);
+  return raw.filter(t => !STOPWORDS.has(t) && t.length > 1);
+}
+
+function ngrams(tokens){
+  const grams = [...tokens];
+  for(let i=0;i<tokens.length-1;i++) grams.push(tokens[i]+"_"+tokens[i+1]);
+  return grams;
+}
+
+// ---- TF-IDF index built once from the FAQ questions ----
+const docsTokens = FAQS.map(f => ngrams(tokenize(f.q)));
+const df = {};
+docsTokens.forEach(doc => {
+  new Set(doc).forEach(term => { df[term] = (df[term]||0) + 1; });
+});
+const N = docsTokens.length;
+function idf(term){ return Math.log((N+1)/((df[term]||0)+1)) + 1; }
+
+function tfidfVector(tokens){
+  const tf = {};
+  tokens.forEach(t => { tf[t] = (tf[t]||0) + 1; });
+  const vec = {};
+  Object.keys(tf).forEach(t => { vec[t] = (tf[t]/tokens.length) * idf(t); });
+  return vec;
+}
+
+const docVectors = docsTokens.map(tfidfVector);
+
+function cosineSim(vecA, vecB){
+  let dot=0, normA=0, normB=0;
+  for(const k in vecA){ normA += vecA[k]*vecA[k]; if(vecB[k]) dot += vecA[k]*vecB[k]; }
+  for(const k in vecB){ normB += vecB[k]*vecB[k]; }
+  if(normA===0 || normB===0) return 0;
+  return dot / (Math.sqrt(normA)*Math.sqrt(normB));
+}
+
+function bestMatch(userText){
+  const tokens = ngrams(tokenize(userText));
+  if(tokens.length === 0) return {score:0, idx:-1};
+  const uVec = tfidfVector(tokens);
+  let best = -1, bestScore = 0;
+  docVectors.forEach((dv, i) => {
+    const s = cosineSim(uVec, dv);
+    if(s > bestScore){ bestScore = s; best = i; }
+  });
+  return {score:bestScore, idx:best};
+}
+
+const THRESHOLD = 0.18;
+
+// ---- UI wiring ----
+const stream = document.getElementById('stream');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const suggestionsEl = document.getElementById('suggestions');
+
+function densityMeter(score){
+  const bars = 5;
+  const on = Math.round(score * bars);
+  let html = '<div class="density">';
+  for(let i=0;i<bars;i++){
+    const h = 4 + i*2;
+    html += `<i class="${i<on ? 'on' : ''}" style="height:${h}px"></i>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function addRow(who, text, metaHtml){
+  const row = document.createElement('div');
+  row.className = 'row ' + who;
+  const initials = who === 'bot' ? 'N' : 'Y';
+  row.innerHTML = `
+    <div class="avatar">${initials}</div>
+    <div>
+      <div class="bubble">${text}</div>
+      ${metaHtml ? `<div class="meta">${metaHtml}</div>` : ''}
+    </div>
+  `;
+  stream.appendChild(row);
+  stream.scrollTop = stream.scrollHeight;
+}
+
+function respond(userText){
+  addRow('user', escapeHtml(userText));
+  const {score, idx} = bestMatch(userText);
+
+  setTimeout(() => {
+    if(idx === -1 || score < THRESHOLD){
+      addRow('bot', "I'm not sure I have an answer for that. Try asking about billing, passwords, sharing files, storage limits, or security.",
+        `<span class="label">confidence ${(score*100).toFixed(0)}%</span>${densityMeter(score)}`);
+    } else {
+      addRow('bot', escapeHtml(FAQS[idx].a),
+        `<span class="label">matched · confidence ${(score*100).toFixed(0)}%</span>${densityMeter(score)}`);
+    }
+  }, 260);
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+sendBtn.addEventListener('click', () => {
+  const val = input.value.trim();
+  if(!val) return;
+  respond(val);
+  input.value = '';
+});
+input.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter'){ sendBtn.click(); }
+});
+
+const starterPicks = [0,2,4,5,6,10].map(i => FAQS[i].q);
+starterPicks.forEach(q => {
+  const chip = document.createElement('button');
+  chip.className = 'chip';
+  chip.textContent = q;
+  chip.addEventListener('click', () => { input.value = q; sendBtn.click(); });
+  suggestionsEl.appendChild(chip);
+});
+
+addRow('bot', "Hi, I'm the Nimbus support bot. Ask me anything about your account, storage, billing, or security — I'll match it against our FAQ.");
+</script>
+</body>
+</html>
